@@ -1,0 +1,51 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: caredesk
+      POSTGRES_USER: caredesk
+      POSTGRES_PASSWORD: ${A3_DB_PASSWORD:-synthetic-ci-only}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -U, caredesk, -d, caredesk]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+  web:
+    build: .
+    environment:
+      SECRET_KEY: ${A3_SECRET_KEY:-synthetic-ci-only}
+      DEBUG: "False"
+      ALLOWED_HOSTS: ${A3_ALLOWED_HOSTS:-web,localhost,127.0.0.1}
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: caredesk
+      DB_USER: caredesk
+      DB_PASSWORD: ${A3_DB_PASSWORD:-synthetic-ci-only}
+      SEED_DEMO: ${A3_SEED_DEMO:-False}
+      USE_S3: "False"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${A3_BIND_IP:-127.0.0.1}:${A3_PORT:-18081}:8000"
+    volumes:
+      - media_data:/app/media
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/', timeout=5).close()"]
+      interval: 5s
+      timeout: 6s
+      retries: 24
+  chrome:
+    image: selenium/standalone-chrome:4.29.0
+    profiles: [test]
+    shm_size: 1gb
+    healthcheck:
+      test: [CMD-SHELL, "curl -fsS http://localhost:4444/status | jq -e '.value.ready'"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+volumes:
+  postgres_data:
+  media_data:

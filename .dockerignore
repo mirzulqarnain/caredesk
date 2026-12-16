@@ -10,3 +10,6 @@ staticfiles
 *.zip
 Jenkinsfile
 docker-compose*.yml
+
+assignment3-test-code
+assignment3-results
