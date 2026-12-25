@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: Assignment4
+    type: file
+    options:
+      path: /dashboards

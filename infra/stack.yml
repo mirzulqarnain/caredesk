@@ -1,0 +1,84 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Two-node K3s lab for SP23-BAI-023
+Parameters:
+  Vpc:
+    Type: AWS::EC2::VPC::Id
+  PublicSubnet:
+    Type: AWS::EC2::Subnet::Id
+  Key:
+    Type: AWS::EC2::KeyPair::KeyName
+    Default: MyAWSKey
+  AdminCIDR:
+    Type: String
+    AllowedPattern: '[0-9]+[.][0-9]+[.][0-9]+[.][0-9]+/32'
+  Ubuntu:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id
+Resources:
+  Group:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Assignment 4 evaluation
+      VpcId: {Ref: Vpc}
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 22, ToPort: 22, CidrIp: {Ref: AdminCIDR}}
+  MasterIngress:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Public ports on the master only
+      VpcId: {Ref: Vpc}
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 30080, ToPort: 30080, CidrIp: 0.0.0.0/0}
+        - {IpProtocol: tcp, FromPort: 9090, ToPort: 9090, CidrIp: 0.0.0.0/0}
+        - {IpProtocol: tcp, FromPort: 3000, ToPort: 3000, CidrIp: 0.0.0.0/0}
+        - {IpProtocol: tcp, FromPort: 8088, ToPort: 8088, CidrIp: 0.0.0.0/0}
+  Internal:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: {Fn::GetAtt: [Group, GroupId]}
+      SourceSecurityGroupId: {Fn::GetAtt: [Group, GroupId]}
+      IpProtocol: "-1"
+  Master:
+    Type: AWS::EC2::Instance
+    Properties:
+      InstanceType: m7i-flex.large
+      KeyName: {Ref: Key}
+      ImageId: {Ref: Ubuntu}
+      MetadataOptions: {HttpTokens: required}
+      NetworkInterfaces:
+        - DeviceIndex: '0'
+          AssociatePublicIpAddress: false
+          SubnetId: {Ref: PublicSubnet}
+          GroupSet: [{Ref: Group}, {Ref: MasterIngress}]
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: {VolumeType: gp3, VolumeSize: 30, Encrypted: true, DeleteOnTermination: true}
+      Tags:
+        - {Key: Name, Value: SP23-BAI-023-A4-Master}
+  Worker:
+    Type: AWS::EC2::Instance
+    Properties:
+      InstanceType: t3.small
+      KeyName: {Ref: Key}
+      ImageId: {Ref: Ubuntu}
+      MetadataOptions: {HttpTokens: required}
+      NetworkInterfaces:
+        - DeviceIndex: '0'
+          AssociatePublicIpAddress: true
+          SubnetId: {Ref: PublicSubnet}
+          GroupSet: [{Ref: Group}]
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: {VolumeType: gp3, VolumeSize: 16, Encrypted: true, DeleteOnTermination: true}
+      Tags:
+        - {Key: Name, Value: SP23-BAI-023-A4-Worker}
+  StableIP:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+      InstanceId: {Ref: Master}
+Outputs:
+  MasterPublic: {Value: {Ref: StableIP}}
+  WorkerPublic: {Value: {Fn::GetAtt: [Worker, PublicIp]}}
+  MasterPrivate: {Value: {Fn::GetAtt: [Master, PrivateIp]}}
+  WorkerPrivate: {Value: {Fn::GetAtt: [Worker, PrivateIp]}}

@@ -1,0 +1,37 @@
+name: assignment4
+services:
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.size=2GB"]
+    ports: ["9090:9090"]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prom_data:/prometheus
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    restart: unless-stopped
+    user: "65534:65534"
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./gmail:/run/secrets/gmail:ro
+    ports: ["127.0.0.1:9093:9093"]
+  blackbox:
+    image: prom/blackbox-exporter:v0.27.0
+    restart: unless-stopped
+  grafana:
+    image: grafana/grafana:12.1.1
+    restart: unless-stopped
+    ports: ["3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./admin:/run/secrets/admin:ro
+      - ./provisioning:/etc/grafana/provisioning:ro
+      - ./dashboard:/dashboards:ro
+      - grafana_data:/var/lib/grafana
+volumes:
+  prom_data:
+  grafana_data:

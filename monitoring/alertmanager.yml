@@ -1,0 +1,17 @@
+global:
+  smtp_smarthost: smtp.gmail.com:587
+  smtp_from: TEST_EMAIL
+  smtp_auth_username: TEST_EMAIL
+  smtp_auth_password_file: /run/secrets/gmail
+  smtp_require_tls: true
+route:
+  receiver: gmail
+  group_by: [alertname, instance]
+  group_wait: 5s
+  group_interval: 30s
+  repeat_interval: 4h
+receivers:
+  - name: gmail
+    email_configs:
+      - to: TEST_EMAIL
+        send_resolved: true

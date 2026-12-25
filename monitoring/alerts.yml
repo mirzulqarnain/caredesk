@@ -1,0 +1,31 @@
+groups:
+  - name: webapp-alerts
+    rules:
+      - alert: NodeDown
+        expr: 'up{job="node"} == 0'
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "SP23-BAI-023 | Node Exporter unreachable | {{ $labels.instance }}"
+          description: "Observed value {{ $value }} for 1m."
+      - alert: HighCPUUsage
+        expr: '100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{job="node",mode="idle"}[1m]))) > 80'
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "SP23-BAI-023 | CPU usage above 80% | {{ $labels.instance }}"
+          description: "Observed value {{ $value }} for 2m."
+      - alert: DatabaseDown
+        expr: 'probe_success{job="database"} == 0 or up{job="database"} == 0'
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "SP23-BAI-023 | Redis TCP probe failing | {{ $labels.instance }}"
+          description: "Observed value {{ $value }} for 1m."
+      - alert: HighPageResponseTime
+        expr: 'probe_duration_seconds{job="homepage"} > 1'
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "SP23-BAI-023 | Homepage slower than one second | {{ $labels.instance }}"
+          description: "Observed value {{ $value }} for 2m."
