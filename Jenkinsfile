@@ -29,7 +29,7 @@ pipeline {
                     cp /opt/a4-release/app.py /opt/a4-release/Dockerfile RESPONSE_DELAY "$ctx/"
                     docker build -t "$IMAGE:$TAG" "$ctx"
                 '''
-                withCredentials([usernamePassword(credentialsId: 'a4-dockerhub', usernameVariable: 'DH_USER', passwordVariable: 'DH_TOKEN')]) {
+                withCredentials([usernamePassword(credentialsId: 'a4-dockerhub-v2', usernameVariable: 'DH_USER', passwordVariable: 'DH_TOKEN')]) {
                     sh '''
                         set +x
                         set -eu
